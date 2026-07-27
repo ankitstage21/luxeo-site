@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { nav } from "@/content/home";
+import Logo from "./Logo";
 
 /**
  * Site header.
@@ -97,14 +98,8 @@ export default function SiteHeader() {
 
       <div className="shell-wide flex items-center justify-between gap-8 py-4">
         {/* Wordmark */}
-        <a
-          href="#top"
-          className={[
-            "font-serif text-xl tracking-tight transition-colors",
-            solid ? "text-fir" : "text-bone",
-          ].join(" ")}
-        >
-          Luxeo<span className="text-saffron">.</span>
+        <a href="#top" aria-label="Luxeo Labs — back to top" className="block">
+          <Logo tone={solid ? "dark" : "light"} width={124} />
         </a>
 
         {/* Desktop nav */}

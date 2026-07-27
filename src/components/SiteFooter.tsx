@@ -1,4 +1,5 @@
 import { nav, presence, enquire } from "@/content/home";
+import Logo from "./Logo";
 
 export default function SiteFooter() {
   return (
@@ -6,9 +7,8 @@ export default function SiteFooter() {
       <div className="shell">
         <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
           <div>
-            <p className="font-serif text-2xl text-bone">
-              Luxeo<span className="text-saffron">.</span>
-            </p>
+            {/* Footer sits on Fir-deep, so the mark renders in Bone */}
+            <Logo tone="light" width={148} />
             <p className="measure mt-4 text-sm leading-relaxed text-bone/70">
               Fragrance oils for fine fragrance, personal care, home and air
               care, and fabric care. Manufactured in Sharjah, created in Grasse.

@@ -24,6 +24,10 @@
   --color-ink: #1a1e1a;
   --color-ink-soft: #545c54;
   --color-rule: #d9d7c9;
+  /* The supplied logo artwork's own green. Kept distinct from Fir because it
+     is the client's actual mark colour — 6.16:1 on Bone. It is NOT legible on
+     the dark hero (2.25:1), so the logo renders in Bone there instead. */
+  --color-logo: #056739;
 
   /* Type. NOTE: none of these cover Arabic script — an Arabic
      companion face is required before §3.1 multilingual ships. */
