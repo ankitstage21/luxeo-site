@@ -1,26 +1,177 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------
+   Luxeo Labs — design tokens
+   LIGHT MODE ONLY. No dark variant, no prefers-color-scheme.
+   Requirements ref: Ver1.3 §4.1 typography, §4.5 content width
+   --------------------------------------------------------------- */
+
+@theme {
+  /* Fir is the only brand colour. Saffron is a signal accent,
+     held to <=10% of any given view. */
+  --color-fir: #1f3b2c;
+  --color-fir-deep: #14271d;
+  --color-moss: #46664f;
+  --color-saffron: #c4761b;
+  --color-saffron-soft: #e0a75c;
+  /* Saffron at 3.11:1 on Bone fails WCAG AA for text. Keep #c4761b for fills
+     and graphics; use this darkened variant wherever saffron carries text on
+     a light surface. Clears AA on all three light grounds:
+     Bone 5.19:1 · bone-warm/50 4.96:1 · bone-warm 4.74:1 */
+  --color-saffron-deep: #96540f;
+  --color-bone: #f2f1e8;
+  --color-bone-warm: #e9e7db;
+  --color-ink: #1a1e1a;
+  --color-ink-soft: #545c54;
+  --color-rule: #d9d7c9;
+
+  /* Type. NOTE: none of these cover Arabic script — an Arabic
+     companion face is required before §3.1 multilingual ships. */
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --text-display: clamp(2.6rem, 1.5rem + 4.4vw, 5.25rem);
+  --text-h2: clamp(1.9rem, 1.3rem + 2.2vw, 3rem);
+  --text-h3: clamp(1.2rem, 1.05rem + 0.7vw, 1.55rem);
+  --text-lead: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
+
+  /* §4.5 — content contained and centred, never edge to edge */
+  --container-shell: 1240px;
+  --container-wide: 1440px;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ---------------------------------------------------------------
+   Base
+   --------------------------------------------------------------- */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bone);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background-color: var(--color-saffron);
+  color: var(--color-bone);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-saffron);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Utilities
+   Directional values use logical properties throughout, so the
+   later Arabic RTL pass (§3.1) is a dir switch, not a rebuild.
+   --------------------------------------------------------------- */
+
+@utility shell {
+  inline-size: 100%;
+  max-inline-size: var(--container-shell);
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility shell-wide {
+  inline-size: 100%;
+  max-inline-size: var(--container-wide);
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility measure {
+  max-inline-size: 68ch;
+}
+
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Scroll reveal.
+   Implemented with a CSS scroll-driven animation rather than JS. Content is
+   visible by default and the animation only attaches where the browser
+   supports view() timelines — so an unsupported browser, a disabled script,
+   or a suspended background tab all degrade to "content simply shows",
+   never to a permanently invisible page. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
+    .reveal-init {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(0% + var(--reveal-offset, 0%)) entry
+        calc(48% + var(--reveal-offset, 0%));
+    }
+  }
+}
+
+/* Never let the reveal hide content in a non-scrolling context — printing,
+   PDF export, or a full-page screenshot all evaluate at scroll position 0 and
+   would otherwise capture every below-the-fold section blank. */
+@media print {
+  .reveal-init {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
