@@ -1,0 +1,187 @@
+"use client";
+
+import { useEffect, useRef, type RefObject } from "react";
+import { asset } from "@/lib/asset";
+
+/**
+ * Canvas frame-sequence scrub.
+ *
+ * Shared by the hero and by every chapter of the Applications cinematic, so
+ * there is one loader and one draw routine rather than a copy per section.
+ *
+ * Two behaviours matter for weight:
+ *  - Loading is **deferred** until the section is within `rootMargin` of the
+ *    viewport. A visitor who never scrolls to Applications never downloads
+ *    those frames, which is what keeps a ~70MB media budget survivable.
+ *  - Frame 0 is fetched first and painted immediately, then the remainder
+ *    streams in batches so the main thread stays responsive and scrolling is
+ *    never blocked (requirements Ver1.3 §3.2).
+ */
+
+export type FrameSequence = {
+  framePath: string;
+  frameCount: number;
+};
+
+export function useFrameSequence({
+  sectionRef,
+  canvasRef,
+  sequence,
+  enabled,
+  onProgress,
+}: {
+  sectionRef: RefObject<HTMLElement | null>;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  sequence: FrameSequence;
+  /** false on mobile / reduced-motion, where a still is served instead */
+  enabled: boolean;
+  /** receives eased 0..1 progress, already quantised by the caller's needs */
+  onProgress?: (p: number) => void;
+}) {
+  const imagesRef = useRef<HTMLImageElement[]>([]);
+  const lastFrame = useRef(-1);
+  const easedP = useRef(0);
+  const startedRef = useRef(false);
+
+  const { framePath, frameCount } = sequence;
+
+  const src = (i: number) =>
+    asset(`${framePath}/frame_${String(i + 1).padStart(4, "0")}.jpg`);
+
+  // Cover-fit paint with HiDPI cap
+  const draw = (index: number) => {
+    const canvas = canvasRef.current;
+    const img = imagesRef.current[index];
+    if (!canvas || !img || !img.complete || !img.naturalWidth) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const scale = Math.max(
+      (w * dpr) / img.naturalWidth,
+      (h * dpr) / img.naturalHeight,
+    );
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, (w * dpr - dw) / 2, (h * dpr - dh) / 2, dw, dh);
+  };
+
+  // Deferred progressive load — only once the section approaches the viewport.
+  useEffect(() => {
+    if (!enabled) return;
+    const el = sectionRef.current;
+    if (!el) return;
+
+    let cancelled = false;
+
+    const begin = () => {
+      if (startedRef.current) return;
+      startedRef.current = true;
+
+      const imgs: HTMLImageElement[] = new Array(frameCount);
+      const load = (i: number) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = img.onerror = () => resolve();
+          img.src = src(i);
+          imgs[i] = img;
+        });
+
+      (async () => {
+        await load(0);
+        if (cancelled) return;
+        imagesRef.current = imgs;
+        lastFrame.current = 0;
+        draw(0);
+        for (let i = 1; i < frameCount && !cancelled; i += 6) {
+          await Promise.all(
+            Array.from({ length: 6 }, (_, k) => i + k)
+              .filter((n) => n < frameCount)
+              .map(load),
+          );
+        }
+      })();
+    };
+
+    // One viewport of lead time so frames are ready before the stage pins.
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          begin();
+          io.disconnect();
+        }
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(el);
+
+    return () => {
+      cancelled = true;
+      io.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, framePath, frameCount]);
+
+  // Scrub loop, driven by the section's own scroll progress.
+  useEffect(() => {
+    if (!enabled) return;
+    let raf = 0;
+
+    const tick = () => {
+      const el = sectionRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const total = rect.height - window.innerHeight;
+        const p =
+          total > 0 ? Math.min(Math.max(-rect.top / total, 0), 1) : 0;
+        easedP.current += (p - easedP.current) * 0.18;
+
+        const ep = easedP.current;
+        // Forward only, and it holds on the last frame.
+        const frame = Math.min(
+          frameCount - 1,
+          Math.max(0, Math.round(ep * (frameCount - 1))),
+        );
+        if (frame !== lastFrame.current) {
+          lastFrame.current = frame;
+          draw(frame);
+        }
+        onProgress?.(ep);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    const onResize = () => {
+      lastFrame.current = -1;
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, frameCount, onProgress]);
+}
+
+/** Opacity ramp peaking mid-window, 0 at both edges. */
+export function windowOpacity(p: number, start: number, end: number) {
+  if (p <= start || p >= end) return 0;
+  const t = (p - start) / (end - start);
+  return Math.min(1, Math.sin(t * Math.PI) * 1.6);
+}
+
+/** Full until `from`, gone by `to`, and stays gone. */
+export function fadeOut(p: number, from: number, to: number) {
+  if (p <= from) return 1;
+  if (p >= to) return 0;
+  return 1 - (p - from) / (to - from);
+}

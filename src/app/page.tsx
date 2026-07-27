@@ -5,7 +5,6 @@ import WorldMap from "@/components/WorldMap";
 import Reveal from "@/components/Reveal";
 import {
   Agenda,
-  Applications,
   Categories,
   Capability,
   Certifications,
@@ -14,6 +13,7 @@ import {
   Sustainability,
   Enquire,
 } from "@/components/HomeSections";
+import ApplicationsCinematic from "@/components/ApplicationsCinematic";
 import { buildLandPath } from "@/lib/worldPath";
 import { presence } from "@/content/home";
 
@@ -31,7 +31,7 @@ export default function Home() {
         {/* 2 */}
         <Agenda />
         {/* 3 */}
-        <Applications />
+        <ApplicationsCinematic />
         {/* 4 */}
         <Categories />
         {/* 5 */}
@@ -55,12 +55,14 @@ export default function Home() {
               </p>
             </Reveal>
 
-            <Reveal delay={100}>
-              <div className="mt-14">
-                <WorldMap landPath={landPath} />
-              </div>
-            </Reveal>
           </div>
+
+          {/* Map breaks the container to full width; its own list re-enters it */}
+          <Reveal delay={100}>
+            <div className="mt-14">
+              <WorldMap landPath={landPath} />
+            </div>
+          </Reveal>
         </section>
 
         {/* 8 */}

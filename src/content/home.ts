@@ -16,7 +16,7 @@ export const hero = {
    *  While null, the hero renders its designed still fallback. */
   videoSrc: null as string | null,
   posterSrc: null as string | null,
-  eyebrow: "Sharjah · Grasse · Mumbai · Dubai",
+  eyebrow: "Grasse · Istanbul · Sharjah · Dubai · Mumbai",
   title: "Fragrance, formulated.",
   titleAccent: "From Grasse to the Gulf.",
   lead: "A fully integrated fragrance manufacturer producing oils for fine fragrance, personal care, home and air care, and fabric care — for brands across the GCC, Europe and Asia.",
@@ -28,25 +28,26 @@ export const hero = {
  *  A single continuous ribbon of oil falling through frame. No callouts:
  *  the applications are carried by section 3, not the hero. */
 export const cinematic = {
-  framePath: "/media/frames/pour",
-  frameCount: 100,
-  videoSrc: "/media/pour.mp4",
-  poster: "/media/pour-anchor.jpg",
-  /** Lands late over the still-falling stream. Names the material itself,
-   *  since nothing else is on screen to name. */
-  closingLine: "The material inside everything.",
+  /** Scroll-scrubbed hero. The camera flies forward through a corridor of raw
+   *  materials — the parallax between near and far elements is what reads as
+   *  depth. Forward only; it holds on the last frame. */
+  framePath: "/media/frames/hero",
+  frameCount: 180,
+  videoSrc: "/media/hero.mp4",
+  poster: "/media/hero-anchor.jpg",
+  closingLine: "Two thousand materials. One formulation.",
 };
 
 export const agenda = {
   eyebrow: "Who we are",
   title: "A powerhouse of perfumery, built for scale.",
   body: [
-    "Luxeo Labs is a fragrance house with a fully integrated manufacturing facility in Sharjah, a creative centre in Grasse, France, and an innovation hub in Mumbai. We develop and produce fragrance oils for beauty, wellness, home and personal care brands worldwide.",
+    "Luxeo Labs is a fragrance house with a fully integrated manufacturing facility in Sharjah, a Creation Center in Grasse, France, a Research and Development Center in Mumbai and offices in Istanbul and Dubai. We develop and produce fragrance oils for beauty, wellness, home and personal care brands worldwide.",
     "Fragrance is both art and applied science. Our in-house perfumers, chemists and technical teams pair French perfumery heritage with modern analytical capability — green chemistry, cruelty-free practice, and AI-supported design — to build formulations that perform at production scale.",
   ],
   stats: [
     { value: "2,000+", label: "Raw materials held in inventory" },
-    { value: "4", label: "Sites across UAE, France and India" },
+    { value: "5", label: "Sites across UAE, France, Turkey and India" },
     { value: "5", label: "Quality and safety certifications" },
   ],
 };
@@ -59,6 +60,8 @@ export const applications = {
   items: [
     {
       name: "Fine Fragrance",
+      framePath: "/media/frames/app-fine-fragrance",
+      frameCount: 120,
       image: "/media/cards/app-fine-fragrance.jpg",
       summary: "Signature scents, crafted with identity and emotion.",
       body: "Fine fragrances for niche and prestige brands that tell stories through scent — bold, intimate or quietly luxurious, each tailored with refined complexity.",
@@ -66,6 +69,8 @@ export const applications = {
     },
     {
       name: "Personal Care",
+      framePath: "/media/frames/app-personal-care",
+      frameCount: 120,
       image: "/media/cards/app-personal-care.jpg",
       summary: "Fragrances that enhance everyday rituals.",
       body: "From skincare to haircare, compositions built to complement your formulation while evoking freshness, comfort or softness. Always gentle on skin.",
@@ -73,6 +78,8 @@ export const applications = {
     },
     {
       name: "Home & Air Care",
+      framePath: "/media/frames/app-home-air-care",
+      frameCount: 120,
       image: "/media/cards/app-home-air-care.jpg",
       summary: "Ambient fragrance that transforms a space.",
       body: "Mood-driven compositions for candles, diffusers and air fresheners that bring balance, warmth or clarity into the everyday environment.",
@@ -80,6 +87,8 @@ export const applications = {
     },
     {
       name: "Fabric Care",
+      framePath: "/media/frames/app-fabric-care",
+      frameCount: 120,
       image: "/media/cards/app-fabric-care.jpg",
       summary: "Fragrance that lingers with lightness.",
       body: "Clean, lasting fragrances that carry freshness through wash, wear and beyond — engineered to perform while feeling effortless.",
@@ -158,52 +167,71 @@ export const certifications = {
 
 export const presence = {
   eyebrow: "Global presence",
-  title: "Four sites. Three continents.",
+  title: "Five sites. Three continents.",
   intro:
     "Manufacturing, creation and technical support positioned close to the markets we serve.",
+  /**
+   * Roles and addresses are Luxeo's own wording, taken from luxeolabs.com.
+   * Do not paraphrase these — "Creation Center" and "Research & Development
+   * Center" are how the client names their own sites.
+   */
   locations: [
-    {
-      id: "sharjah",
-      city: "Sharjah",
-      country: "United Arab Emirates",
-      role: "Manufacturing facility",
-      lat: 25.35,
-      lon: 55.42,
-      address: "SAIF Zone, Sharjah, United Arab Emirates",
-      detail:
-        "Fully integrated production: compounding, quality control and filling.",
-    },
     {
       id: "grasse",
       city: "Grasse",
       country: "France",
-      role: "Creative centre",
+      role: "Creation Center",
       lat: 43.66,
       lon: 6.92,
-      address: "279 Route de Cannes, Grasse, France",
+      address: "279 Route de Cannes, Le Plan de Grasse, 06130 Grasse",
       detail: "Creative development and perfumery, in the home of the craft.",
+    },
+    {
+      id: "istanbul",
+      city: "Istanbul",
+      country: "Turkey",
+      role: "Luxeo Esans Parfumeri",
+      lat: 41.04,
+      lon: 28.98,
+      address:
+        "Esentepe Mah. Ecza Sok. Pol Center, C Blok No 4/1 B8, Sisli, Istanbul",
+      detail: "Regional operation serving Turkey and the surrounding markets.",
+    },
+    {
+      id: "sharjah",
+      city: "Sharjah",
+      country: "United Arab Emirates",
+      role: "Creative Center, Sales Office & Manufacturing Facility",
+      lat: 25.35,
+      lon: 55.42,
+      address:
+        "T5-94 & 95, Sharjah Airport International Free Zone (SAIF Zone), PO Box 513820",
+      detail:
+        "Fully integrated production: compounding, quality control and filling.",
     },
     {
       id: "dubai",
       city: "Dubai",
       country: "United Arab Emirates",
-      role: "Commercial office",
+      role: "Sales Office",
       lat: 25.2,
       lon: 55.27,
-      address: "Dubai, United Arab Emirates",
+      address: "Unit 16-17, Wadima Plaza 1, Corniche Deira, Dubai",
       detail: "Commercial and customer-facing team for the GCC region.",
     },
     {
       id: "mumbai",
       city: "Mumbai",
       country: "India",
-      role: "Innovation hub",
+      role: "Research & Development Center",
       lat: 19.08,
       lon: 72.88,
-      address: "Mumbai, Maharashtra, India",
+      address: "Oberoi Garden Complex, Andheri (E), Mumbai",
       detail: "Applications testing and technical development for South Asia.",
     },
   ],
+  /** Arc legs drawn between sites, west to east. */
+  route: ["grasse", "istanbul", "sharjah", "dubai", "mumbai"],
 };
 
 export const innovation = {

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Split a cinematic clip into the JPEG sequence the canvas scrub paints from.
 #
-#   ./scripts/extract-frames.sh public/media/separation.mp4 separation 150
+#   ./scripts/extract-frames.sh <clip.mp4> <name> [frameCount] [widthPx]
+#   ./scripts/extract-frames.sh public/media/hero.mp4 hero 180 1600
 #
 # Frame count must match `cinematic.frameCount` in src/content/home.ts.
 set -euo pipefail
@@ -9,7 +10,7 @@ set -euo pipefail
 SRC="${1:?usage: extract-frames.sh <clip.mp4> <name> [frameCount]}"
 NAME="${2:?missing output name}"
 COUNT="${3:-150}"
-WIDTH=1400
+WIDTH="${4:-1600}"
 OUT="public/media/frames/${NAME}"
 
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found"; exit 1; }

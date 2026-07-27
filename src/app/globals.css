@@ -141,6 +141,51 @@ p {
   font-weight: 500;
 }
 
+/* ---------------------------------------------------------------
+   Global presence map
+   Both animations are opt-in via prefers-reduced-motion, and the map
+   is fully legible without either running.
+   --------------------------------------------------------------- */
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 260;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes marker-pulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.route-arc {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 0;
+}
+
+.marker-pulse {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-arc {
+    animation: route-draw 2.6s var(--ease-soft) both;
+  }
+  .marker-pulse {
+    animation: marker-pulse 3.2s ease-out infinite;
+  }
+}
+
 /* Scroll reveal.
    Implemented with a CSS scroll-driven animation rather than JS. Content is
    visible by default and the animation only attaches where the browser

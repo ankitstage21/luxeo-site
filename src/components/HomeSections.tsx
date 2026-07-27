@@ -1,6 +1,5 @@
 import {
   agenda,
-  applications,
   categories,
   capability,
   certifications,
@@ -84,69 +83,6 @@ export function Agenda() {
             ))}
           </ul>
         </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ── 3. Applications ──────────────────────────────────────────────────── */
-export function Applications() {
-  return (
-    <section id="applications" className="bg-bone-warm/50 py-20 md:py-28">
-      <div className="shell">
-        <SectionHead
-          eyebrow={applications.eyebrow}
-          title={applications.title}
-          intro={applications.intro}
-        />
-
-        <ul className="mt-14 grid gap-px border border-rule bg-rule sm:grid-cols-2">
-          {applications.items.map((item, i) => (
-            <Reveal as="li" key={item.name} delay={i * 70}>
-              <a
-                href={item.href}
-                className="group flex h-full flex-col bg-bone transition-colors hover:bg-white"
-              >
-                <span className="relative block overflow-hidden">
-                  <Image
-                    src={asset(item.image)}
-                    alt=""
-                    width={1400}
-                    height={1050}
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                    className="h-56 w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] md:h-64"
-                  />
-                </span>
-                <span className="flex h-full flex-col p-8 md:p-10">
-                <span className="eyebrow text-moss">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3
-                  className="mt-5 text-fir"
-                  style={{ fontSize: "var(--text-h3)" }}
-                >
-                  {item.name}
-                </h3>
-                <p className="mt-2 font-serif italic text-moss">{item.summary}</p>
-                <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-                  {item.body}
-                </p>
-                <span className="mt-6 inline-flex items-center gap-2 text-sm text-fir transition-colors group-hover:text-saffron-deep">
-                  Explore
-                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-                    <path
-                      d="M2 7h10M8 3l4 4-4 4"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      fill="none"
-                    />
-                  </svg>
-                </span>
-                </span>
-              </a>
-            </Reveal>
-          ))}
-        </ul>
       </div>
     </section>
   );

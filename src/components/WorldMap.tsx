@@ -6,105 +6,175 @@ import { presence } from "@/content/home";
 type Location = (typeof presence.locations)[number];
 
 /**
- * Interactive global presence map (requirements Ver1.3 §3.8 / §4.4).
+ * Global presence map (requirements Ver1.3 §3.8 / §4.4).
  *
- * Markers are positioned by equirectangular projection, matching the
- * `landPath` geometry which is generated at build time with the same
- * projection (see buildLandPath in this file's server counterpart).
+ * Full-bleed: the map spans the viewport while the location list stays inside
+ * the standard container, so §4.5's content-width rule still governs text.
  *
- * Clicking a marker opens a popup with the site's full address — the behaviour
- * the requirements describe. Note the doc also asks for location photography in
- * the popup; that is flagged as an open item, since the Eurofragance reference
- * it cites does not actually render images there.
+ * Markers are placed by the same equirectangular projection used to generate
+ * `landPath` in src/lib/worldPath.ts (scale 1000/2π, translate [500,250]).
+ * Change one and you must change the other.
+ *
+ * Arcs trace the route west to east across the five sites. They are drawn as
+ * quadratic curves with the control point lifted perpendicular to each chord,
+ * which reads as a great-circle hop on a flat projection.
  */
+
+const VIEW_W = 1000;
+const VIEW_H = 500;
+
+const project = (lat: number, lon: number) => ({
+  x: ((lon + 180) / 360) * VIEW_W,
+  y: ((90 - lat) / 180) * VIEW_H,
+});
+
 export default function WorldMap({ landPath }: { landPath: string }) {
   const [active, setActive] = useState<Location | null>(null);
 
-  // Equirectangular projection onto the 1000x500 viewBox
-  const project = (lat: number, lon: number) => ({
-    x: ((lon + 180) / 360) * 1000,
-    y: ((90 - lat) / 180) * 500,
-  });
+  const byId = Object.fromEntries(presence.locations.map((l) => [l.id, l]));
+  const legs = presence.route
+    .slice(0, -1)
+    .map((id, i) => [byId[id], byId[presence.route[i + 1]]] as const)
+    .filter(([a, b]) => a && b);
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1.55fr_1fr] lg:items-start">
-      {/* Map */}
-      <div className="relative overflow-hidden border border-rule bg-bone-warm/40">
+    <div className="relative">
+      {/* Full-bleed map band */}
+      <div className="relative w-full overflow-hidden bg-bone-warm/30">
         <svg
-          viewBox="0 0 1000 500"
-          className="block h-auto w-full"
+          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          preserveAspectRatio="xMidYMid slice"
+          className="block w-full"
+          style={{ height: "clamp(340px, 46vw, 620px)" }}
           role="img"
-          aria-label="World map showing Luxeo Labs sites in Sharjah, Grasse, Dubai and Mumbai"
+          aria-label={`World map showing Luxeo Labs sites in ${presence.locations
+            .map((l) => l.city)
+            .join(", ")}`}
         >
-          <path d={landPath} fill="#d9d7c9" stroke="#cbc9b9" strokeWidth={0.5} />
+          <path d={landPath} fill="#dedcce" stroke="#cbc9b9" strokeWidth={0.4} />
 
+          {/* Route arcs */}
+          <g fill="none" stroke="var(--color-saffron)" strokeLinecap="round">
+            {legs.map(([a, b], i) => {
+              const p1 = project(a.lat, a.lon);
+              const p2 = project(b.lat, b.lon);
+              const mx = (p1.x + p2.x) / 2;
+              const my = (p1.y + p2.y) / 2;
+              const dx = p2.x - p1.x;
+              const dy = p2.y - p1.y;
+              const len = Math.hypot(dx, dy) || 1;
+              // lift the control point perpendicular to the chord
+              const lift = Math.min(len * 0.28, 70);
+              const cx = mx - (dy / len) * lift;
+              const cy = my + (dx / len) * lift;
+              const d = `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`;
+              return (
+                <path
+                  key={`${a.id}-${b.id}`}
+                  d={d}
+                  strokeWidth={1.4}
+                  opacity={0.55}
+                  className="route-arc"
+                  style={{ animationDelay: `${i * 0.45}s` }}
+                />
+              );
+            })}
+          </g>
+
+          {/* Markers */}
           {presence.locations.map((loc) => {
             const { x, y } = project(loc.lat, loc.lon);
             const isActive = active?.id === loc.id;
             return (
-              <g key={loc.id}>
-                {isActive && (
-                  <circle cx={x} cy={y} r={14} fill="#c4761b" opacity={0.18} />
-                )}
+              <g
+                key={loc.id}
+                className="cursor-pointer"
+                onClick={() => setActive(isActive ? null : loc)}
+                onMouseEnter={() => setActive(loc)}
+              >
                 <circle
                   cx={x}
                   cy={y}
-                  r={isActive ? 7 : 5}
-                  fill={isActive ? "#c4761b" : "#1f3b2c"}
-                  stroke="#f2f1e8"
-                  strokeWidth={1.5}
-                  className="cursor-pointer transition-all"
-                  onClick={() => setActive(isActive ? null : loc)}
-                  onMouseEnter={() => setActive(loc)}
+                  r={13}
+                  fill="var(--color-saffron)"
+                  opacity={isActive ? 0.2 : 0}
+                  className="transition-opacity"
                 />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={7}
+                  fill="var(--color-saffron)"
+                  className="marker-pulse"
+                  style={{ transformOrigin: `${x}px ${y}px` }}
+                />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={isActive ? 6 : 4.5}
+                  fill={isActive ? "var(--color-saffron)" : "var(--color-fir)"}
+                  stroke="var(--color-bone)"
+                  strokeWidth={1.4}
+                  className="transition-all"
+                />
+                {/* generous invisible hit area */}
+                <circle cx={x} cy={y} r={16} fill="transparent" />
               </g>
             );
           })}
         </svg>
 
-        {/* Popup */}
+        {/* Popup, constrained to the container so it never sits at a screen edge */}
         {active && (
-          <div
-            className="absolute inset-inline-start-4 bottom-4 max-w-xs border border-rule bg-bone p-5 shadow-lg shadow-fir/10"
-            style={{ insetInlineStart: "1rem" }}
-          >
-            <p className="eyebrow text-saffron-deep">{active.role}</p>
-            <p className="mt-2 font-serif text-xl text-fir">
-              {active.city}, {active.country}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              {active.address}
-            </p>
-            <p className="mt-3 border-t border-rule pt-3 text-sm leading-relaxed text-ink-soft">
-              {active.detail}
-            </p>
+          <div className="pointer-events-none absolute inset-0">
+            <div className="shell relative h-full">
+              <div
+                className="pointer-events-auto absolute bottom-5 max-w-xs border border-rule bg-bone p-5 shadow-xl shadow-fir/10"
+                style={{ insetInlineStart: 0 }}
+              >
+                <p className="eyebrow text-saffron-deep">{active.role}</p>
+                <p className="mt-2 font-serif text-xl text-fir">
+                  {active.city}, {active.country}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                  {active.address}
+                </p>
+                <p className="mt-3 border-t border-rule pt-3 text-sm leading-relaxed text-ink-soft">
+                  {active.detail}
+                </p>
+              </div>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Location list */}
-      <ul className="grid gap-0 border-t border-rule">
-        {presence.locations.map((loc) => (
-          <li key={loc.id}>
-            <button
-              type="button"
-              onClick={() => setActive(active?.id === loc.id ? null : loc)}
-              onMouseEnter={() => setActive(loc)}
-              className={[
-                "flex w-full flex-col gap-1 border-b border-rule py-4 text-start transition-colors",
-                active?.id === loc.id ? "bg-bone-warm/60" : "hover:bg-bone-warm/30",
-              ].join(" ")}
-              style={{ paddingInline: "0.75rem" }}
-            >
-              <span className="flex items-baseline justify-between gap-4">
+      {/* Location list — inside the container (§4.5) */}
+      <div className="shell">
+        <ul className="mt-12 grid gap-px border-t border-rule sm:grid-cols-2 lg:grid-cols-5">
+          {presence.locations.map((loc) => (
+            <li key={loc.id}>
+              <button
+                type="button"
+                onClick={() => setActive(active?.id === loc.id ? null : loc)}
+                onMouseEnter={() => setActive(loc)}
+                className={[
+                  "flex h-full w-full flex-col gap-1.5 border-b border-rule py-5 text-start transition-colors",
+                  active?.id === loc.id
+                    ? "bg-bone-warm/70"
+                    : "hover:bg-bone-warm/40",
+                ].join(" ")}
+                style={{ paddingInline: "0.75rem" }}
+              >
                 <span className="font-serif text-lg text-fir">{loc.city}</span>
-                <span className="eyebrow text-moss">{loc.role}</span>
-              </span>
-              <span className="text-sm text-ink-soft">{loc.address}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+                <span className="eyebrow text-moss">{loc.country}</span>
+                <span className="mt-1 text-sm leading-snug text-ink-soft">
+                  {loc.role}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

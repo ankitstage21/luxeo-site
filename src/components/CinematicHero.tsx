@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import { hero, cinematic } from "@/content/home";
 import { asset } from "@/lib/asset";
+import {
+  useFrameSequence,
+  windowOpacity,
+  fadeOut,
+} from "@/lib/useFrameSequence";
 
 /**
  * Scroll-scrubbed cinematic hero.
@@ -27,35 +32,14 @@ import { asset } from "@/lib/asset";
  * video / still, so nothing depends on the animation running.
  */
 
-const FRAME_COUNT = cinematic.frameCount;
 
-const framePath = (i: number) =>
-  asset(`${cinematic.framePath}/frame_${String(i + 1).padStart(4, "0")}.jpg`);
 
-/** Opacity ramp that peaks mid-window and is 0 at both edges. */
-function windowOpacity(p: number, start: number, end: number) {
-  if (p <= start || p >= end) return 0;
-  const t = (p - start) / (end - start);
-  return Math.min(1, Math.sin(t * Math.PI) * 1.6);
-}
 
-/** Straight fade-out: full until `from`, gone by `to`, and stays gone.
- *  Used for the hero copy so it clears the stage completely before the
- *  callouts arrive — a half-faded headline over the film reads as a bug. */
-function fadeOut(p: number, from: number, to: number) {
-  if (p <= from) return 1;
-  if (p >= to) return 0;
-  return 1 - (p - from) / (to - from);
-}
 
 export default function CinematicHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imagesRef = useRef<HTMLImageElement[]>([]);
-  const lastFrame = useRef(-1);
   const lastStep = useRef(-1);
-  const targetP = useRef(0);
-  const easedP = useRef(0);
 
   // null = not yet decided. Renders the poster still on the server and on first
   // paint, so neither the MP4 nor the frame sequence is fetched until we know
@@ -70,119 +54,42 @@ export default function CinematicHero() {
     setSimple(reduce || narrow);
   }, []);
 
-  // Preload frames progressively. Frame 0 first so something paints instantly.
+  // Lenis drives page-wide smooth scroll and needs its own rAF. It is
+  // deliberately separate from the scrub loop in useFrameSequence — the scrub
+  // reads scroll position, it does not advance it.
   useEffect(() => {
     if (simple !== false) return;
-    let cancelled = false;
-    const imgs: HTMLImageElement[] = new Array(FRAME_COUNT);
-
-    const load = (i: number) =>
-      new Promise<void>((resolve) => {
-        const img = new Image();
-        img.onload = img.onerror = () => resolve();
-        img.src = framePath(i);
-        imgs[i] = img;
-      });
-
-    (async () => {
-      await load(0);
-      if (cancelled) return;
-      imagesRef.current = imgs;
-      draw(0);
-      // Stream the rest in small batches so the main thread stays responsive.
-      for (let i = 1; i < FRAME_COUNT && !cancelled; i += 6) {
-        await Promise.all(
-          Array.from({ length: 6 }, (_, k) => i + k)
-            .filter((n) => n < FRAME_COUNT)
-            .map(load),
-        );
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [simple]);
-
-  // Cover-fit paint
-  const draw = (index: number) => {
-    const canvas = canvasRef.current;
-    const img = imagesRef.current[index];
-    if (!canvas || !img || !img.complete || !img.naturalWidth) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-    }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const scale = Math.max((w * dpr) / img.naturalWidth, (h * dpr) / img.naturalHeight);
-    const dw = img.naturalWidth * scale;
-    const dh = img.naturalHeight * scale;
-    ctx.drawImage(img, (w * dpr - dw) / 2, (h * dpr - dh) / 2, dw, dh);
-  };
-
-  // Lenis + rAF scrub loop
-  useEffect(() => {
-    if (simple !== false) return;
-
     const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
     let raf = 0;
-
     const tick = (time: number) => {
       lenis.raf(time);
-
-      const el = sectionRef.current;
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        const total = rect.height - window.innerHeight;
-        const p = total > 0 ? Math.min(Math.max(-rect.top / total, 0), 1) : 0;
-        targetP.current = p;
-        // lerp toward the target so fast flicks still read as motion, not jumps
-        easedP.current += (targetP.current - easedP.current) * 0.18;
-
-        const ep = easedP.current;
-        // Forward only — no reverse leg. The pour plays out across the
-        // whole stage and ends mid-fall, continuing off the bottom of the stage.
-        const frame = Math.min(
-          FRAME_COUNT - 1,
-          Math.max(0, Math.round(ep * (FRAME_COUNT - 1))),
-        );
-
-        if (frame !== lastFrame.current) {
-          lastFrame.current = frame;
-          draw(frame);
-        }
-
-        // Quantise before touching React state. Writing raw progress here would
-        // re-render the whole hero on every animation frame; 100 steps is finer
-        // than the overlay fades can show.
-        const step = Math.round(ep * 100);
-        if (step !== lastStep.current) {
-          lastStep.current = step;
-          setProgress(step / 100);
-        }
-      }
       raf = requestAnimationFrame(tick);
     };
-
     raf = requestAnimationFrame(tick);
-    const onResize = () => {
-      lastFrame.current = -1;
-    };
-    window.addEventListener("resize", onResize);
-
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
       lenis.destroy();
     };
   }, [simple]);
+
+  // Loader, cover-fit paint and scrub loop all live in the shared hook so the
+  // hero and every Applications chapter behave identically.
+  useFrameSequence({
+    sectionRef,
+    canvasRef,
+    sequence: {
+      framePath: cinematic.framePath,
+      frameCount: cinematic.frameCount,
+    },
+    enabled: simple === false,
+    onProgress: (p) => {
+      const step = Math.round(p * 100);
+      if (step !== lastStep.current) {
+        lastStep.current = step;
+        setProgress(step / 100);
+      }
+    },
+  });
 
   /* ── Undecided (SSR / first paint) and reduced-motion / mobile fallback ── */
   if (simple !== false) {
