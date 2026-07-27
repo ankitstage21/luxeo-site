@@ -1,0 +1,6 @@
+# Client review build — NOT the production site.
+# Luxeo Labs has a live site at luxeolabs.com and an active SEO engagement.
+# A crawlable duplicate of their content would compete with it, so this
+# staging copy is closed to all crawlers.
+User-agent: *
+Disallow: /
