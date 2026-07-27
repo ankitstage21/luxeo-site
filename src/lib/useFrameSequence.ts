@@ -48,11 +48,34 @@ export function useFrameSequence({
   const src = (i: number) =>
     asset(`${framePath}/frame_${String(i + 1).padStart(4, "0")}.jpg`);
 
+  const isReady = (img?: HTMLImageElement) =>
+    !!img && img.complete && img.naturalWidth > 0;
+
+  /**
+   * Nearest already-loaded frame at or before `index`, falling forward if the
+   * sequence has not reached back that far yet.
+   *
+   * Without this the canvas freezes while frames are still streaming: the exact
+   * frame is missing, draw bails, and the stage appears stuck on whatever was
+   * painted last. Degrading to a coarser frame keeps the scrub visibly moving.
+   */
+  const nearestLoaded = (index: number) => {
+    const imgs = imagesRef.current;
+    if (isReady(imgs[index])) return index;
+    for (let d = 1; d < imgs.length; d++) {
+      if (index - d >= 0 && isReady(imgs[index - d])) return index - d;
+      if (index + d < imgs.length && isReady(imgs[index + d])) return index + d;
+    }
+    return -1;
+  };
+
   // Cover-fit paint with HiDPI cap
-  const draw = (index: number) => {
+  const draw = (wanted: number) => {
     const canvas = canvasRef.current;
+    const index = nearestLoaded(wanted);
+    if (index < 0) return;
     const img = imagesRef.current[index];
-    if (!canvas || !img || !img.complete || !img.naturalWidth) return;
+    if (!canvas || !isReady(img)) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth;
@@ -101,17 +124,22 @@ export function useFrameSequence({
         imagesRef.current = imgs;
         lastFrame.current = 0;
         draw(0);
-        for (let i = 1; i < frameCount && !cancelled; i += 6) {
+        const BATCH = 16;
+        for (let i = 1; i < frameCount && !cancelled; i += BATCH) {
           await Promise.all(
-            Array.from({ length: 6 }, (_, k) => i + k)
+            Array.from({ length: BATCH }, (_, k) => i + k)
               .filter((n) => n < frameCount)
               .map(load),
           );
+          // Re-paint as more frames arrive so an approximated frame is
+          // replaced by the exact one.
+          lastFrame.current = -1;
         }
       })();
     };
 
-    // One viewport of lead time so frames are ready before the stage pins.
+    // Three viewports of lead time. A chapter is ~10MB; one viewport was not
+    // enough runway on a real connection and stages arrived part-loaded.
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -119,7 +147,7 @@ export function useFrameSequence({
           io.disconnect();
         }
       },
-      { rootMargin: "100% 0px" },
+      { rootMargin: "300% 0px" },
     );
     io.observe(el);
 
