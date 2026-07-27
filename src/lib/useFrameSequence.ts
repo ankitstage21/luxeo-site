@@ -110,10 +110,28 @@ export function useFrameSequence({
       startedRef.current = true;
 
       const imgs: HTMLImageElement[] = new Array(frameCount);
+      imagesRef.current = imgs;
+
+      /**
+       * Settles on load, on error, OR on timeout.
+       *
+       * The timeout is the important part: a request that hangs without firing
+       * either event will otherwise stall the whole sequence behind it. That
+       * happened in practice — a chapter stopped dead at 50 of 120 frames and
+       * never recovered, because the pending promise was never resolved.
+       */
       const load = (i: number) =>
         new Promise<void>((resolve) => {
           const img = new Image();
-          img.onload = img.onerror = () => resolve();
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(done, 12000);
+          img.onload = img.onerror = done;
           img.src = src(i);
           imgs[i] = img;
         });
@@ -121,20 +139,26 @@ export function useFrameSequence({
       (async () => {
         await load(0);
         if (cancelled) return;
-        imagesRef.current = imgs;
         lastFrame.current = 0;
         draw(0);
-        const BATCH = 16;
-        for (let i = 1; i < frameCount && !cancelled; i += BATCH) {
-          await Promise.all(
-            Array.from({ length: BATCH }, (_, k) => i + k)
-              .filter((n) => n < frameCount)
-              .map(load),
-          );
-          // Re-paint as more frames arrive so an approximated frame is
-          // replaced by the exact one.
-          lastFrame.current = -1;
-        }
+
+        // Fixed-size worker pool rather than await-a-whole-batch: each slot
+        // takes the next index as soon as its own image settles, so one slow
+        // frame delays only itself.
+        let next = 1;
+        const CONCURRENCY = 12;
+        const worker = async () => {
+          while (!cancelled) {
+            const i = next++;
+            if (i >= frameCount) return;
+            await load(i);
+            // Repaint so an approximated frame upgrades to the exact one.
+            lastFrame.current = -1;
+          }
+        };
+        await Promise.all(
+          Array.from({ length: CONCURRENCY }, () => worker()),
+        );
       })();
     };
 
