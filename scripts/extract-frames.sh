@@ -9,7 +9,7 @@ set -euo pipefail
 SRC="${1:?usage: extract-frames.sh <clip.mp4> <name> [frameCount]}"
 NAME="${2:?missing output name}"
 COUNT="${3:-150}"
-WIDTH=1600
+WIDTH=1400
 OUT="public/media/frames/${NAME}"
 
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found"; exit 1; }

@@ -24,38 +24,17 @@ export const hero = {
   secondaryCta: { label: "Explore fragrances", href: "#applications" },
 };
 
-/** Scroll-scrubbed hero cinematic. Callout values are REAL figures only —
- *  no invented specs on a real client's site. */
+/** Scroll-scrubbed hero cinematic — "The Unbroken Pour".
+ *  A single continuous ribbon of oil falling through frame. No callouts:
+ *  the applications are carried by section 3, not the hero. */
 export const cinematic = {
-  framePath: "/media/frames/separation",
-  frameCount: 150,
-  videoSrc: "/media/separation.mp4",
-  poster: "/media/hero-anchor.jpg",
-  /** Lands over the fully separated end state, so it names the materials
-   *  rather than the droplet. */
-  closingLine: "Two thousand materials. One formulation.",
-  /** Positioned to sit clear of the headline block (lower-left) and of each
-   *  other. Percentages are of the sticky stage. */
-  callouts: [
-    {
-      label: "Inventory",
-      value: "2,000+ raw materials",
-      x: "7%",
-      y: "22%",
-    },
-    {
-      label: "Applications",
-      value: "Four application families",
-      x: "72%",
-      y: "30%",
-    },
-    {
-      label: "Certified",
-      value: "ISO 9001 · ISO 22716 · GMP · IFRA · Halal",
-      x: "66%",
-      y: "72%",
-    },
-  ],
+  framePath: "/media/frames/pour",
+  frameCount: 100,
+  videoSrc: "/media/pour.mp4",
+  poster: "/media/pour-anchor.jpg",
+  /** Lands late over the still-falling stream. Names the material itself,
+   *  since nothing else is on screen to name. */
+  closingLine: "The material inside everything.",
 };
 
 export const agenda = {

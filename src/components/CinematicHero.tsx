@@ -13,9 +13,9 @@ import { asset } from "@/lib/asset";
  * Deterministic and smooth, and reverse scrubbing gives the reassembly for
  * free — no second clip needed.
  *
- * The scrub runs forward only: p 0 → 1 maps to frame 0 → last, so the droplet
- * separates into its raw materials and stays separated. It does not reassemble —
- * the visitor scrolls on into the page from the fully separated state.
+ * The scrub runs forward only: p 0 → 1 maps to frame 0 → last. The shot is a
+ * single unbroken ribbon of oil falling through frame, so the stage ends
+ * mid-pour — the stream simply continues off the bottom into the page.
  *
  * Constraints honoured (client requirements Ver1.3):
  *   §4.3 stage is capped at 200vh so the company agenda still lands within the
@@ -147,8 +147,8 @@ export default function CinematicHero() {
         easedP.current += (targetP.current - easedP.current) * 0.18;
 
         const ep = easedP.current;
-        // Forward only — no reverse leg. The separation plays out across the
-        // whole stage and holds at the final frame.
+        // Forward only — no reverse leg. The pour plays out across the
+        // whole stage and ends mid-fall, continuing off the bottom of the stage.
         const frame = Math.min(
           FRAME_COUNT - 1,
           Math.max(0, Math.round(ep * (FRAME_COUNT - 1))),
@@ -253,7 +253,7 @@ export default function CinematicHero() {
           <div className="shell-wide w-full pb-16 md:pb-24">
             <div
               style={{
-                opacity: fadeOut(progress, 0.16, 0.32),
+                opacity: fadeOut(progress, 0.18, 0.34),
                 // stop the CTAs swallowing clicks once the copy has gone
                 pointerEvents: progress > 0.3 ? "none" : "auto",
               }}
@@ -263,32 +263,11 @@ export default function CinematicHero() {
           </div>
         </div>
 
-        {/* Callouts during separation — real facts only */}
-        <ul className="pointer-events-none absolute inset-0 hidden lg:block">
-          {cinematic.callouts.map((c, i) => (
-            <li
-              key={c.label}
-              className="absolute"
-              style={{
-                insetInlineStart: c.x,
-                top: c.y,
-                opacity: windowOpacity(progress, 0.4 + i * 0.05, 0.92),
-              }}
-            >
-              <span className="block h-px w-16 bg-saffron/70" />
-              <span className="eyebrow mt-2 block text-saffron-soft">
-                {c.label}
-              </span>
-              <span className="mt-1 block text-sm text-bone/85">{c.value}</span>
-            </li>
-          ))}
-        </ul>
-
         {/* Closing line over the fully separated state. Window runs past 1.0 so
             it does not fade out exactly as the visitor lands. */}
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-28"
-          style={{ opacity: windowOpacity(progress, 0.88, 1.45) }}
+          style={{ opacity: windowOpacity(progress, 0.85, 1.5) }}
         >
           <p className="font-serif text-3xl italic text-bone md:text-5xl">
             {cinematic.closingLine}
